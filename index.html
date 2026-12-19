@@ -92,6 +92,11 @@ button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 12px;f
 .ajuda-body th,.ajuda-body td{border:1px solid var(--ln);padding:5px 8px;text-align:left}
 .ajuda-body th{background:#f6f8fb}
 .ajuda-body .tip{background:#eef6ff;border:1px solid #cfe2f7;border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0;line-height:1.5}
+.revrow{display:flex;gap:6px;align-items:center;margin:5px 0}
+.revrow .revfun{width:104px;flex:0 0 auto;padding:5px 6px;font-size:13px}
+.revrow .revnome{flex:1;min-width:0;padding:6px 8px;font-size:14px}
+.revrow .revdel{padding:4px 9px;font-size:16px;flex:0 0 auto;line-height:1}
+#revList{max-height:46vh;overflow:auto;margin:8px 0;border:1px solid var(--ln);border-radius:8px;padding:6px}
 /* resultado */
 .sum{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:10px}
 .sum b{color:var(--ink)}
@@ -151,6 +156,9 @@ table{page-break-inside:auto}tr{page-break-inside:avoid}}
   <p class="hint" style="margin:0 0 8px">Selecione cada colaborador pelo nome. Use <b>✎ Outro…</b> para cadastrar um nome novo. A jornada pondera a divisão.</p>
   <div class="team" id="team"></div>
   <div class="add"><button class="ghost" style="width:100%" onclick="addTec()">+ Adicionar colaborador</button></div>
+  <button class="ghost" style="width:100%;margin-top:6px" onclick="carregarEscala()">📷 Carregar escala (foto/PDF)</button>
+  <input type="file" id="arqEscala" accept="image/*,application/pdf,.pdf" style="display:none" onchange="arquivoEscala(this)">
+  <p class="hint" style="margin-top:6px">A IA lê os nomes da escala e você confere antes de adicionar ao catálogo deste setor.</p>
 
   <h2 style="margin-top:16px">Critério de carga <em>Fugulin (B/M/A)</em></h2>
   <label>Pontos por grau — B / M / A</label>
@@ -214,6 +222,13 @@ table{page-break-inside:auto}tr{page-break-inside:avoid}}
       <p class="warn" id="senhaErro" style="display:none">Senha incorreta.</p>
       <button class="btn" id="btnEntrar" onclick="tentarLogin()" style="margin-top:2px">Entrar</button>
     </div>
+  </div>
+</div>
+
+<div id="revisao" class="ajuda no-print" style="display:none">
+  <div class="ajuda-box" style="max-width:560px">
+    <div class="ajuda-top"><b>Conferir escala lida</b><button type="button" class="ajuda-x" onclick="fecharRevisao()" aria-label="Fechar">×</button></div>
+    <div class="ajuda-body" id="revBody"></div>
   </div>
 </div>
 
@@ -711,6 +726,65 @@ function copiaTexto(t){
 
 function abrirAjuda(){var a=$('ajuda');if(a){a.style.display='block';var b=a.querySelector('.ajuda-box');if(b)b.scrollTop=0}}
 function fecharAjuda(){var a=$('ajuda');if(a)a.style.display='none'}
+
+/* ---------- carregar escala por foto/PDF (OCR via IA) ---------- */
+var revPessoas=[];
+function carregarEscala(){if(!senhaApp){alert('Entre com a senha primeiro.');return}var i=$('arqEscala');if(i)i.click()}
+function arquivoEscala(inp){
+  var f=inp&&inp.files&&inp.files[0];if(!f)return;inp.value='';
+  if(f.size>8*1024*1024){alert('Arquivo muito grande (máx. ~8 MB). Tire a foto com menos resolução ou recorte.');return}
+  var rd=new FileReader();
+  rd.onload=function(){
+    var m=/^data:([^;]+);base64,(.*)$/.exec(String(rd.result));
+    if(!m){alert('Não consegui ler o arquivo.');return}
+    abrirRevisao();$('revBody').innerHTML='<p>Lendo a escala com a IA… isso leva uns 10 segundos.</p>';
+    api('ocr',{imagem:m[2],mime:m[1]},function(err,res){
+      if(err||!res||!res.ok){
+        var msg=(err&&err.status===401)?'Senha inválida.':'Não consegui ler a escala. Tente uma foto mais nítida, reta e bem iluminada.';
+        $('revBody').innerHTML='<p class="warn">'+msg+'</p><div class="tools"><button class="ghost" onclick="fecharRevisao()">Fechar</button></div>';return;
+      }
+      mostrarRevisao(res.pessoas||[]);
+    });
+  };
+  rd.onerror=function(){alert('Falha ao ler o arquivo.')};
+  rd.readAsDataURL(f);
+}
+function abrirRevisao(){var r=$('revisao');if(r)r.style.display='block'}
+function fecharRevisao(){var r=$('revisao');if(r)r.style.display='none';revPessoas=[]}
+function mostrarRevisao(pessoas){
+  revPessoas=(pessoas||[]).map(function(p){return{nome:p.nome||'',funcao:p.funcao==='enfermeiro'?'enfermeiro':'tecnico'}});
+  renderRevisao();
+}
+function renderRevisao(){
+  var nome=SETORES[setorId].nome;
+  if(!revPessoas.length){$('revBody').innerHTML='<p class="warn">A IA não encontrou nomes nesta imagem.</p><div class="tools"><button class="ghost" onclick="fecharRevisao()">Fechar</button></div>';return}
+  var h='<p>A IA leu <b>'+revPessoas.length+'</b> nome(s). Confira a função, corrija os nomes e remova o que não for deste setor. Depois eu adiciono ao catálogo de <b>'+esc(nome)+'</b>.</p>';
+  h+='<div id="revList"></div><div class="tools"><button class="ghost" onclick="addRevLinha()">+ Adicionar linha</button></div>';
+  h+='<button class="btn" onclick="confirmarRevisao()">Adicionar ao '+esc(nome)+'</button>';
+  h+='<div class="tools"><button class="ghost" onclick="fecharRevisao()">Cancelar</button></div>';
+  $('revBody').innerHTML=h;
+  var lst=$('revList');for(var i=0;i<revPessoas.length;i++)lst.appendChild(revLinha(revPessoas[i],i));
+}
+function revLinha(p,i){
+  var r=document.createElement('div');r.className='revrow';
+  var sel=document.createElement('select');sel.className='revfun';sel.setAttribute('aria-label','função');
+  [['tecnico','Técnico'],['enfermeiro','Enfermeiro']].forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(p.funcao===o[0])op.selected=true;sel.appendChild(op)});
+  sel.onchange=function(){p.funcao=sel.value};
+  var inp=document.createElement('input');inp.type='text';inp.className='revnome';inp.value=p.nome;inp.setAttribute('aria-label','nome');
+  inp.oninput=function(){p.nome=inp.value};
+  var del=document.createElement('button');del.className='ghost revdel';del.textContent='×';del.title='Remover';del.setAttribute('aria-label','Remover');
+  del.onclick=function(){revPessoas.splice(i,1);renderRevisao()};
+  r.appendChild(sel);r.appendChild(inp);r.appendChild(del);return r;
+}
+function addRevLinha(){revPessoas.push({nome:'',funcao:'tecnico'});renderRevisao()}
+function confirmarRevisao(){
+  var nt=0,ne=0;
+  for(var i=0;i<revPessoas.length;i++){var nm=limpaNome(revPessoas[i].nome);if(!nm)continue;
+    if(revPessoas[i].funcao==='enfermeiro'){addExtra('enf',nm);ne++}else{addExtra('tec',nm);nt++}}
+  var nome=SETORES[setorId].nome;fecharRevisao();
+  try{drawEnf()}catch(e){}try{drawTeam()}catch(e){}
+  alert('Adicionados ao '+nome+': '+nt+' técnico(s) e '+ne+' enfermeiro(s). Já aparecem na seleção de nomes e sincronizam na nuvem.');
+}
 
 /* ---------- login / sincronização ---------- */
 function mostrarLogin(){var l=$('login');if(l)l.style.display='block';var si=$('senhaInput');if(si){si.value='';try{si.focus()}catch(e){}}}
