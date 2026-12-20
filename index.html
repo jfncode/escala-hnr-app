@@ -19,8 +19,8 @@ header .d{margin-left:auto;background:rgba(255,255,255,.15);border:1px solid rgb
 header .hdr{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 header .hdr .d{margin-left:0;width:auto}
 header .syncst{cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap;align-self:center;background:#fff;border-radius:7px;padding:4px 7px}
-header #setor{font-weight:600}
-header #setor option{color:var(--ink)}
+header #setor,header #turno{font-weight:600}
+header #setor option,header #turno option{color:var(--ink);background:#fff}
 main{max-width:1180px;margin:0 auto;padding:14px;display:grid;gap:14px}
 @media(min-width:900px){main{grid-template-columns:330px 1fr;align-items:start}.rt{display:grid;gap:14px}}
 .card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px}
@@ -46,6 +46,15 @@ button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 12px;f
 .tr select.nmsel{flex:1;min-width:0;padding:5px 7px;font-size:13.5px}
 .tr button{background:none;color:var(--mut);padding:2px 6px;font-size:17px;line-height:1}
 .add{display:flex;gap:6px;margin-top:8px}
+.tr.dia{background:#fff7e6}
+.tr.dia.on{background:#eaf6ea}
+.enfbadge{font-size:9px;font-weight:700;color:#0f4e96;background:var(--aerobg);border:1px solid var(--aero);border-radius:4px;padding:0 4px;vertical-align:1px}
+.eqhead{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--azul);background:#eef3fb;padding:4px 9px;border-bottom:1px solid var(--ln)}
+.diabar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.diahint{font-size:12px;color:var(--mut)}
+.eqbtn{background:#fff;border:1px solid var(--ln);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;cursor:pointer;min-width:30px}
+.eqbtn.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.revrow .reveq{width:48px;flex:0 0 auto;padding:6px;font-size:13px;text-align:center}
 /* mapa */
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-bottom:10px;align-items:center}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -146,6 +155,7 @@ table{page-break-inside:auto}tr{page-break-inside:avoid}}
     <span id="sync" class="syncst" onclick="sincronizar()" role="button" title="Sincronizar"></span>
     <button type="button" class="d ajudabtn" onclick="abrirAjuda()" title="Ajuda e dúvidas" aria-label="Ajuda e dúvidas">? Ajuda</button>
     <select id="setor" class="d" aria-label="Setor" onchange="trocarSetor(this.value)"></select>
+    <select id="turno" class="d" aria-label="Turno" onchange="trocarTurno(this.value)"></select>
     <input type="date" id="data" class="d">
   </div>
 </header>
@@ -159,7 +169,8 @@ table{page-break-inside:auto}tr{page-break-inside:avoid}}
   <select id="enf" onchange="onEnf()"></select>
 
   <h2 style="margin-top:16px">Equipe <em id="cnt"></em></h2>
-  <p class="hint" style="margin:0 0 8px">Selecione cada colaborador pelo nome. Use <b>✎ Outro…</b> para cadastrar um nome novo. A jornada pondera a divisão.</p>
+  <p class="hint" style="margin:0 0 6px">Marque quem está no plantão de hoje (✓). Toque numa equipe em <b>“Dia da equipe”</b> para marcar/desmarcar a turma inteira. Toque no nome para editar.</p>
+  <div id="diaBar" class="diabar"></div>
   <div class="team" id="team"></div>
   <div class="add"><button class="ghost" style="width:100%" onclick="addTec()">+ Adicionar colaborador</button></div>
   <button class="ghost" style="width:100%;margin-top:6px" onclick="carregarEscala()">📷 Carregar escala (foto/PDF)</button>
@@ -248,14 +259,15 @@ table{page-break-inside:auto}tr{page-break-inside:avoid}}
 
       <h3>Como usar — passo a passo</h3>
       <ol>
-        <li>Escolha o <b>setor</b> no alto da tela.</li>
+        <li>Escolha o <b>setor</b> e o <b>turno</b> (Diurno/Noturno) no alto da tela. Cada setor+turno tem a sua escala.</li>
         <li>No <b>Mapa de leitos</b>, toque em cada leito para marcar o grau: <b>VAGO → B → M → A</b>.</li>
         <li>Toque no <b>ícone ao lado</b> do leito para a precaução. Em leito vago, esse ícone vira um <b>cadeado</b> para bloquear o leito.</li>
-        <li>Em <b>Equipe</b>, selecione pelo nome quem está no plantão e a <b>jornada (6 h ou 12 h)</b>. Use “✎ Outro…” para um nome que não está na lista.</li>
+        <li>Na <b>Equipe</b>, o elenco aparece <b>agrupado por equipe</b>. Toque na equipe em <b>“Dia da equipe”</b> para marcar a turma de plantão de hoje, e ajuste as faltas no ✓. A jornada é 12 h (troca p/ 6 h se precisar).</li>
         <li>Escolha o <b>enfermeiro(a) responsável</b>.</li>
         <li>Toque em <b>Gerar escala</b>.</li>
         <li>Confira e use <b>Salvar plantão no histórico</b>, <b>Copiar para o WhatsApp</b> ou <b>Imprimir / PDF</b>.</li>
       </ol>
+      <p class="tip">O elenco de cada setor/turno é cadastrado uma vez pelo <b>📷 Carregar escala</b> (a IA lê os nomes, a função e a equipe) — depois é só marcar quem está no dia.</p>
 
       <h3>Os graus (Escala de Fugulin)</h3>
       <ul>
@@ -376,10 +388,9 @@ function falha(onde,e){
 /* ---------- estrutura dos setores ---------- */
 var SUP={1:'\u00b9',2:'\u00b2',3:'\u00b3'};
 /* estado do setor ATUAL \u2014 preenchido por carregarSetor() */
-var setorId,UNID,SETOR,ORDEM_FIS,CAT_TEC,CAT_ENF,leitos,equipe,resp,hist,extraTec,extraEnf;
+var setorId,turnoId,UNID,SETOR,ORDEM_FIS,leitos,equipe,resp,hist,diaEq;
 function rankQ(q){var i=ORDEM_FIS.indexOf(q);return i<0?99:i}
 function ordemFis(id){var q=parseInt(id,10);var p=id.indexOf('\u00b2')>-1?2:id.indexOf('\u00b3')>-1?3:1;return rankQ(q)*10+p}
-var TIME=[];for(var i=1;i<=6;i++)TIME.push({nome:'',on:true,h:12});
 var PREC={0:{lb:'Padrão',cls:''},1:{lb:'Contato',cls:'p1'},2:{lb:'Aerossol',cls:'p2'},3:{lb:'Gotículas',cls:'p3'}};
 var ICO={
  0:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V5l-8-3Z"/></svg>',
@@ -395,7 +406,7 @@ var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.par
 /* ---------- sincronização com a nuvem (Supabase, via Edge Function) ---------- */
 var FUNC_URL='https://xziqjijjsruwpjqfadwy.supabase.co/functions/v1/kv';
 var senhaApp='';
-var SYNC_PREF=['leitos_','equipe_','hist_','resp_','extra_tec_','extra_enf_'];
+var SYNC_PREF=['leitos_','elenco_','hist_','resp_','equipe_','extra_tec_','extra_enf_'];
 function deveSync(k){for(var i=0;i<SYNC_PREF.length;i++)if(k.indexOf(SYNC_PREF[i])===0)return true;return false}
 function apiRaw(senha,action,payload,cb){
   var xhr=new XMLHttpRequest();xhr.open('POST',FUNC_URL,true);
@@ -444,41 +455,68 @@ function u(q,n,rot,iso){return {q:q,leitos:n,rot:rot,iso:iso||null}}
 function seq(ini,fim,rot,iso){var a=[];for(var i=ini;i<=fim;i++)a.push(u(i,1,rot,iso));return a}
 var pavUnid=[];[1,2,3,4,5,6,7,8,9,10].forEach(function(q){pavUnid.push(u(q,2,'Quarto'))});
 pavUnid.push(u(11,1,'Quarto','Isolamento'));pavUnid.push(u(12,1,'Quarto','Isolamento'));pavUnid.push(u(13,2,'Quarto'));
+/* elenco inicial do Pavilhão (enfermeiros + técnicos da escala real) */
+function pessoas(nomes,funcao){return nomes.map(function(n){return{nome:n,funcao:funcao,eq:null,h:12,on:false}})}
+var ELENCO_PAV=pessoas(CAT_ENF_PAV,'enfermeiro').concat(pessoas(CAT_TEC_PAV,'tecnico'));
 var SETORES={
-  pavilhao:{nome:'Pavilhão',unidades:pavUnid,ordem:[1,2,3,4,5,13,6,7,8,9,10,11,12],catTec:CAT_TEC_PAV,catEnf:CAT_ENF_PAV},
-  dip1:{nome:'DIP I',unidades:[u(1,1,'Apto','Isolamento')].concat(seq(2,11,'Leito')),catTec:[],catEnf:[]},
-  dip2:{nome:'DIP II',unidades:[u(1,1,'Apto','Isolamento')].concat(seq(2,15,'Leito')),catTec:[],catEnf:[]},
-  egy:{nome:'EGY',unidades:seq(1,8,'Apto','Isolamento').concat(seq(9,11,'Enfermaria')),catTec:[],catEnf:[]},
-  tisio:{nome:'Tisiologia',unidades:seq(1,3,'Leito','Isolamento de contato').concat(seq(4,20,'Leito')),catTec:[],catEnf:[]}
+  pavilhao:{nome:'Pavilhão',unidades:pavUnid,ordem:[1,2,3,4,5,13,6,7,8,9,10,11,12],elenco0:ELENCO_PAV},
+  dip1:{nome:'DIP I',unidades:[u(1,1,'Apto','Isolamento')].concat(seq(2,11,'Leito')),elenco0:[]},
+  dip2:{nome:'DIP II',unidades:[u(1,1,'Apto','Isolamento')].concat(seq(2,15,'Leito')),elenco0:[]},
+  egy:{nome:'EGY',unidades:seq(1,8,'Apto','Isolamento').concat(seq(9,11,'Enfermaria')),elenco0:[]},
+  tisio:{nome:'Tisiologia',unidades:seq(1,3,'Leito','Isolamento de contato').concat(seq(4,20,'Leito')),elenco0:[]}
 };
 var ORDEM_SETORES=['pavilhao','dip1','dip2','egy','tisio'];
-/* migra os dados do Pavilhão (chaves antigas) para o formato por setor */
+var TURNOS=[['diurno','Diurno'],['noturno','Noturno']];
+function SUF(){return setorId+'_'+turnoId}
+function KL(base){return base+'_'+SUF()}
+function clonePessoa(p){return{nome:p.nome,funcao:p.funcao||'tecnico',eq:(p.eq==null?null:p.eq),h:Number(p.h)||12,on:!!p.on}}
+function copiaSe(de,para){try{if(store.get(para,null)===null){var v=store.get(de,null);if(v!==null)store.set(para,v)}}catch(e){}}
+/* junta o elenco inicial do setor com os nomes antigos (equipe/catálogo) → elenco migrado */
+function montarElencoMigrado(id){
+  var el=(SETORES[id].elenco0||[]).map(clonePessoa),vis={};
+  el.forEach(function(p){vis[p.nome.toLowerCase()]=1});
+  function add(nome,fn){var k=limpaNome(nome);if(!k||vis[k.toLowerCase()])return;vis[k.toLowerCase()]=1;el.push({nome:k,funcao:fn,eq:null,h:12,on:false})}
+  (store.get('extra_tec_'+id,[])||[]).forEach(function(n){add(n,'tecnico')});
+  (store.get('extra_enf_'+id,[])||[]).forEach(function(n){add(n,'enfermeiro')});
+  var ant=store.get('equipe_'+id,null);if(ant&&ant.length)ant.forEach(function(p){if(p&&p.nome)add(p.nome,'tecnico')});
+  return el;
+}
 function migrar(){
-  if(store.get('migr_setores',false))return;
-  var map={leitos_v4:'leitos_pavilhao',equipe_v4:'equipe_pavilhao',hist_v1:'hist_pavilhao',resp_v1:'resp_pavilhao',extra_tec_v1:'extra_tec_pavilhao',extra_enf_v1:'extra_enf_pavilhao'};
-  for(var k in map){if(!map.hasOwnProperty(k))continue;try{var v=localStorage.getItem(k);if(v!==null){if(localStorage.getItem(map[k])===null)localStorage.setItem(map[k],v);localStorage.removeItem(k)}}catch(e){}}
-  store.set('migr_setores',true);
+  if(!store.get('migr_setores',false)){
+    var m1={leitos_v4:'leitos_pavilhao',equipe_v4:'equipe_pavilhao',hist_v1:'hist_pavilhao',resp_v1:'resp_pavilhao',extra_tec_v1:'extra_tec_pavilhao',extra_enf_v1:'extra_enf_pavilhao'};
+    for(var k in m1){if(!m1.hasOwnProperty(k))continue;try{var v=localStorage.getItem(k);if(v!==null){if(localStorage.getItem(m1[k])===null)localStorage.setItem(m1[k],v);localStorage.removeItem(k)}}catch(e){}}
+    store.set('migr_setores',true);
+  }
+  /* setor → setor_diurno + equipe/catálogo → elenco_<setor>_diurno (idempotente) */
+  ORDEM_SETORES.forEach(function(id){
+    copiaSe('leitos_'+id,'leitos_'+id+'_diurno');
+    copiaSe('hist_'+id,'hist_'+id+'_diurno');
+    copiaSe('resp_'+id,'resp_'+id+'_diurno');
+    if(store.get('elenco_'+id+'_diurno',null)===null){var el=montarElencoMigrado(id);if(el.length)store.set('elenco_'+id+'_diurno',el);}
+  });
 }
 function carregarSetor(id){
   if(!SETORES[id])id='pavilhao';
+  if(turnoId!=='diurno'&&turnoId!=='noturno')turnoId='diurno';
   setorId=id;store.set('setor_atual',id);
   var def=SETORES[id];
   UNID=def.unidades;SETOR=UNID.map(function(x){return [x.q,x.leitos]});
   ORDEM_FIS=def.ordem||UNID.map(function(x){return x.q});
-  CAT_TEC=def.catTec||[];CAT_ENF=def.catEnf||[];
-  leitos=store.get('leitos_'+id,{});
-  equipe=store.get('equipe_'+id,null);if(!equipeValida(equipe))equipe=TIME.map(function(t){return{nome:t.nome,on:t.on,h:t.h}});
-  resp=store.get('resp_'+id,'');
-  hist=store.get('hist_'+id,{});
-  extraTec=store.get('extra_tec_'+id,[]);
-  extraEnf=store.get('extra_enf_'+id,[]);
+  leitos=store.get(KL('leitos'),{});
+  equipe=store.get(KL('elenco'),null);
+  if(!equipeValida(equipe))equipe=(turnoId==='diurno'?(def.elenco0||[]):[]).map(clonePessoa);
+  resp=store.get(KL('resp'),'');
+  hist=store.get(KL('hist'),{});
+  diaEq=store.get('diaeq_'+SUF(),[]);if(!(diaEq instanceof Array))diaEq=[];
 }
 function drawSetores(){
-  var s=$('setor');if(!s)return;s.innerHTML='';
-  ORDEM_SETORES.forEach(function(id){var o=document.createElement('option');o.value=id;o.textContent=SETORES[id].nome;if(id===setorId)o.selected=true;s.appendChild(o)});
+  var s=$('setor');if(s){s.innerHTML='';ORDEM_SETORES.forEach(function(id){var o=document.createElement('option');o.value=id;o.textContent=SETORES[id].nome;if(id===setorId)o.selected=true;s.appendChild(o)})}
+  var t=$('turno');if(t){t.innerHTML='';TURNOS.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(o[0]===turnoId)op.selected=true;t.appendChild(op)})}
 }
-function trocarSetor(id){carregarSetor(id);redesenhar()}
+function trocarSetor(id){flushPush();carregarSetor(id);redesenhar()}
+function trocarTurno(t){flushPush();turnoId=t;store.set('turno_atual',t);carregarSetor(setorId);redesenhar()}
 function redesenhar(){
+  try{drawSetores()}catch(e){}
   try{drawEnf()}catch(e){falha('o enfermeiro',e)}
   try{drawTeam()}catch(e){falha('a equipe',e)}
   try{drawMap()}catch(e){falha('o mapa',e)}
@@ -486,33 +524,35 @@ function redesenhar(){
   var r=$('res');if(r)r.innerHTML='<p class="empty">Marque os graus no mapa e toque em <b>Gerar escala</b>.</p>';
   var a=$('acts');if(a)a.style.display='none';ultimo=null;
 }
-function nomesTec(){return CAT_TEC.concat(extraTec)}
-function nomesEnf(){return CAT_ENF.concat(extraEnf)}
 function limpaNome(v){return String(v).replace(/^\s+|\s+$/g,'').replace(/\s+/g,' ')}
-function addExtra(tipo,nome){
-  var lista=tipo==='tec'?extraTec:extraEnf, base=tipo==='tec'?nomesTec():nomesEnf();
-  for(var i=0;i<base.length;i++)if(base[i].toLowerCase()===nome.toLowerCase())return;
-  lista.push(nome);store.set('extra_'+tipo+'_'+setorId,lista);
+/* adiciona/atualiza uma pessoa no elenco do setor+turno */
+function addPessoa(nome,funcao,eq){
+  var k=limpaNome(nome);if(!k)return;
+  for(var i=0;i<equipe.length;i++)if(equipe[i].nome.toLowerCase()===k.toLowerCase()){if(funcao)equipe[i].funcao=funcao;if(eq!=null&&eq!=='')equipe[i].eq=eq;return}
+  equipe.push({nome:k,funcao:funcao||'tecnico',eq:(eq==null||eq===''?null:eq),h:12,on:false});
 }
-/* preenche um <select> com a lista de nomes + opção de digitar */
+/* select de nome (enfermeiro responsável) a partir do elenco */
 function optNome(sel,lista,atual){
   sel.innerHTML='';
-  var o0=document.createElement('option');o0.value='';o0.textContent='— escolher nome —';sel.appendChild(o0);
+  var o0=document.createElement('option');o0.value='';o0.textContent='— escolher —';sel.appendChild(o0);
   var vis={},achou=false;
-  for(var j=0;j<lista.length;j++){var nm=lista[j];if(vis[nm])continue;vis[nm]=1;
+  for(var j=0;j<lista.length;j++){var nm=lista[j];if(!nm||vis[nm.toLowerCase()])continue;vis[nm.toLowerCase()]=1;
     var op=document.createElement('option');op.value=nm;op.textContent=nm;
     if(nm===atual){op.selected=true;achou=true}sel.appendChild(op);}
   if(atual&&!achou){var ox=document.createElement('option');ox.value=atual;ox.textContent=atual;ox.selected=true;sel.appendChild(ox)}
   if(!atual)o0.selected=true;
   var oa=document.createElement('option');oa.value='__add__';oa.textContent='✎ Outro (digitar)…';sel.appendChild(oa);
 }
-function drawEnf(){var s=$('enf');if(s)optNome(s,nomesEnf(),resp)}
+function drawEnf(){var s=$('enf');if(!s)return;
+  var enfs=equipe.filter(function(p){return p.funcao==='enfermeiro'}).map(function(p){return p.nome});
+  optNome(s,enfs,resp);
+}
 function onEnf(){
   var s=$('enf');
   if(s.value==='__add__'){var v=prompt('Nome do enfermeiro(a) responsável:',resp||'');
-    if(v&&v.replace(/\s/g,'')){v=limpaNome(v);addExtra('enf',v);resp=v;store.set('resp_'+setorId,resp)}
+    if(v&&v.replace(/\s/g,'')){v=limpaNome(v);addPessoa(v,'enfermeiro',null);resp=v;store.set(KL('resp'),resp);saveTeam()}
     drawEnf();return;}
-  resp=s.value;store.set('resp_'+setorId,resp);
+  resp=s.value;store.set(KL('resp'),resp);
 }
 
 function equipeValida(e){
@@ -559,43 +599,59 @@ function drawMap(){
     m.appendChild(box);
   });
 }
-function save(){store.set('leitos_'+setorId,leitos);drawMap()}
+function save(){store.set(KL('leitos'),leitos);drawMap()}
 function limpar(){leitos={};save()}
 
-/* ---------- equipe ---------- */
+/* ---------- equipe / elenco (agrupado por equipe) ---------- */
+function eqDe(p){return (p.eq==null||p.eq==='')?'—':String(p.eq)}
+function equipesDoElenco(){
+  var set={},arr=[];
+  equipe.forEach(function(p){var e=eqDe(p);if(!set[e]){set[e]=1;arr.push(e)}});
+  arr.sort(function(a,b){if(a==='—')return 1;if(b==='—')return -1;var na=+a,nb=+b;if(!isNaN(na)&&!isNaN(nb))return na-nb;return a<b?-1:1});
+  return arr;
+}
 function drawTeam(){
   var t=$('team');if(!t)return;t.innerHTML='';
-  for(var i=0;i<equipe.length;i++)t.appendChild(linhaTec(equipe[i],i));
+  var eqs=equipesDoElenco(),bar=$('diaBar');
+  if(bar){bar.innerHTML='';var temEq=false;eqs.forEach(function(e){if(e!=='—')temEq=true});
+    if(temEq){var lb=document.createElement('span');lb.className='diahint';lb.textContent='Dia da equipe:';bar.appendChild(lb);
+      eqs.forEach(function(e){if(e==='—')return;
+        var b=document.createElement('button');b.type='button';b.className='eqbtn'+(diaEq.indexOf(e)>=0?' on':'');
+        b.textContent=e;b.title='Marcar/desmarcar a equipe '+e+' como presente hoje';b.onclick=function(){toggleDiaEq(e)};bar.appendChild(b);});}
+  }
+  eqs.forEach(function(e){
+    var h=document.createElement('div');h.className='eqhead';h.textContent=(e==='—'?'Sem equipe':'Equipe '+e);t.appendChild(h);
+    for(var i=0;i<equipe.length;i++){if(eqDe(equipe[i])===e)t.appendChild(linhaTec(equipe[i],i));}
+  });
   var c=$('cnt');
-  if(c){var on=equipe.filter(function(p){return p.on});
-    c.textContent=on.length+' no plantão · '+on.filter(function(p){return p.h==12}).length+' de 12h';}
+  if(c){var on=equipe.filter(function(p){return p.on&&p.funcao==='tecnico'}).length;c.textContent=on+' técnico(s) no plantão';}
+}
+function toggleDiaEq(e){
+  var i=diaEq.indexOf(e),add=i<0;
+  if(add)diaEq.push(e);else diaEq.splice(i,1);
+  for(var j=0;j<equipe.length;j++){var p=equipe[j];if(p.funcao==='tecnico'&&eqDe(p)===e)p.on=add;}
+  store.set('diaeq_'+SUF(),diaEq);saveTeam();
 }
 function linhaTec(p,i){
-  var r=document.createElement('div');r.className='tr'+(p.on?' on':'');
-  var chk=document.createElement('input');chk.type='checkbox';chk.checked=!!p.on;
-  chk.setAttribute('aria-label',p.nome);chk.onchange=function(){p.on=chk.checked;saveTeam()};
-  var nm=document.createElement('select');nm.className='nmsel';nm.setAttribute('aria-label','Nome do colaborador');
-  optNome(nm,nomesTec(),p.nome);
-  nm.onchange=function(){
-    if(nm.value==='__add__'){var v=prompt('Nome do colaborador:',p.nome||'');
-      if(v&&v.replace(/\s/g,'')){v=limpaNome(v);addExtra('tec',v);p.nome=v}
-      saveTeam();return;}
-    p.nome=nm.value;saveTeam();
-  };
+  var dia=diaEq.indexOf(eqDe(p))>=0;
+  var r=document.createElement('div');r.className='tr'+(p.on?' on':'')+(dia?' dia':'');
+  var chk=document.createElement('input');chk.type='checkbox';chk.checked=!!p.on;chk.setAttribute('aria-label','presente no plant\u00e3o');
+  chk.onchange=function(){p.on=chk.checked;saveTeam()};
+  var nm=document.createElement('span');nm.className='nm';nm.textContent=p.nome||'(sem nome)';nm.title='Tocar para editar o nome';
+  nm.onclick=function(){var v=prompt('Nome do colaborador:',p.nome||'');if(v!=null){var k=limpaNome(v);if(k){p.nome=k;saveTeam()}}};
+  if(p.funcao==='enfermeiro'){var fb=document.createElement('span');fb.className='enfbadge';fb.textContent='enf';nm.appendChild(document.createTextNode(' '));nm.appendChild(fb);}
   var sel=document.createElement('select');sel.className='jrn';sel.setAttribute('aria-label','jornada');
-  [[6,'6 h'],[12,'12 h']].forEach(function(o){
-    var op=document.createElement('option');op.value=o[0];op.textContent=o[1];
-    if(Number(p.h)===o[0])op.selected=true;sel.appendChild(op);
-  });
+  [[6,'6 h'],[12,'12 h']].forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(Number(p.h)===o[0])op.selected=true;sel.appendChild(op)});
   sel.onchange=function(){p.h=Number(sel.value);saveTeam()};
-  var del=document.createElement('button');del.textContent='\u00d7';del.title='Remover';del.setAttribute('aria-label','Remover colaborador');
+  var del=document.createElement('button');del.textContent='\u00d7';del.className='xbtn';del.title='Remover';del.setAttribute('aria-label','Remover');
   del.onclick=function(){equipe.splice(i,1);saveTeam()};
   r.appendChild(chk);r.appendChild(nm);r.appendChild(sel);r.appendChild(del);
   return r;
 }
-function saveTeam(){store.set('equipe_'+setorId,equipe);drawTeam()}
-function addTec(){equipe.push({nome:'',on:true,h:12});saveTeam()}
-function resetTime(){equipe=TIME.map(function(t){return{nome:t.nome,on:t.on,h:t.h}});saveTeam()}
+function saveTeam(){store.set(KL('elenco'),equipe);drawTeam();drawEnf()}
+function addTec(){var v=prompt('Nome do colaborador:','');if(v==null)return;var k=limpaNome(v);if(!k)return;
+  addPessoa(k,'tecnico',null);for(var i=0;i<equipe.length;i++)if(equipe[i].nome.toLowerCase()===k.toLowerCase())equipe[i].on=true;saveTeam()}
+function resetTime(){if(!confirm('Limpar todo o elenco deste setor/turno? (n\u00e3o apaga o mapa)'))return;equipe=[];diaEq=[];store.set('diaeq_'+SUF(),diaEq);saveTeam()}
 
 /* ---------- histórico de plantões (evitar repetir leitos) · por setor ---------- */
 /* hist = { nome: {leitos:[ids], data:'YYYY-MM-DD'} } — carregado por carregarSetor */
@@ -608,12 +664,12 @@ function salvarPlantao(){
   if(!ultimo){alert('Gere a escala antes de salvar.');return}
   var d=$('data').value,n=0;
   ultimo.forEach(function(t){if(!t.nome)return;hist[t.nome]={leitos:t.itens.map(function(i){return i.id}),data:d};n++});
-  store.set('hist_'+setorId,hist);drawHistInfo();
+  store.set(KL('hist'),hist);drawHistInfo();
   alert('Plantão de '+d.split('-').reverse().join('/')+' salvo. '+n+' colaborador(es) no histórico — no próximo plantão o app evita repetir esses leitos.');
 }
 function zerarHist(){
   if(!confirm('Apagar TODO o histórico de plantões? Não dá para desfazer.'))return;
-  hist={};store.set('hist_'+setorId,hist);drawHistInfo();alert('Histórico zerado.');
+  hist={};store.set(KL('hist'),hist);drawHistInfo();alert('Histórico zerado.');
 }
 /* quantos leitos de "itens" coincidem com o último plantão de "nome" (ignora o mesmo dia) */
 function overlapHist(nome,itens,dataHoje){
@@ -632,7 +688,7 @@ function permutacoes(arr){
 var ultimo=null;
 function run(){
   var P={1:+$('p1').value,2:+$('p2').value,3:+$('p3').value};
-  var tecs=equipe.filter(function(p){return p.on});
+  var tecs=equipe.filter(function(p){return p.on&&p.funcao==='tecnico'});
   var res=$('res');
   if(!tecs.length){res.innerHTML='<p class="warn">Marque quem está no plantão.</p>';return}
   var ocup=[],nbloq=0;for(var k in leitos){if(leitos[k].bloq)nbloq++;else if(leitos[k].g)ocup.push(k)}
@@ -731,14 +787,14 @@ function run(){
   var d=$('data').value.split('-').reverse().join('/');
   var logoEl=document.querySelector('header img.logo');
   var logoImg=logoEl?'<img class="logo" alt="Hospital Nereu Ramos" src="'+logoEl.src+'">':'';
-  $('ph').innerHTML=logoImg+'<b>Escala diária de leitos — '+esc(SETORES[setorId].nome)+' — '+d+'</b><span>Hospital Nereu Ramos · '+T.length+' técnicos · '
+  $('ph').innerHTML=logoImg+'<b>Escala diária de leitos — '+esc(SETORES[setorId].nome+' · '+(turnoId==='noturno'?'Noturno':'Diurno'))+' — '+d+'</b><span>Hospital Nereu Ramos · '+T.length+' técnicos · '
     +ocup.length+' leitos ocupados'+(nbloq?' · '+nbloq+' bloqueado(s)':'')+(resp?' · Elaborado por Enf. '+esc(resp):'')+' · gerado em '+agora()+'</span>';
 }
 
 function copiar(){
   if(!ultimo)return;
   var d=$('data').value.split('-').reverse().join('/');
-  var txt='*Escala de leitos — '+SETORES[setorId].nome+' — '+d+'*'+(resp?'\nEnf. resp.: '+resp:'')+'\n'+ultimo.map(function(t){
+  var txt='*Escala de leitos — '+SETORES[setorId].nome+' · '+(turnoId==='noturno'?'Noturno':'Diurno')+' — '+d+'*'+(resp?'\nEnf. resp.: '+resp:'')+'\n'+ultimo.map(function(t){
     return t.nome+' ('+t.h+'h): '+(t.itens.map(function(i){
       return i.id+(i.p===1?' [C]':i.p===2?' [Ae]':i.p===3?' [G]':'')}).join(', ')||'—');
   }).join('\n')+'\n\n[C] contato · [Ae] aerossol · [G] gotículas';
@@ -785,13 +841,13 @@ function arquivoEscala(inp){
 function abrirRevisao(){var r=$('revisao');if(r)r.style.display='block'}
 function fecharRevisao(){var r=$('revisao');if(r)r.style.display='none';revPessoas=[]}
 function mostrarRevisao(pessoas){
-  revPessoas=(pessoas||[]).map(function(p){return{nome:p.nome||'',funcao:p.funcao==='enfermeiro'?'enfermeiro':'tecnico'}});
+  revPessoas=(pessoas||[]).map(function(p){return{nome:p.nome||'',funcao:p.funcao==='enfermeiro'?'enfermeiro':'tecnico',eq:(p.eq==null||p.eq===''?'':String(p.eq))}});
   renderRevisao();
 }
 function renderRevisao(){
-  var nome=SETORES[setorId].nome;
+  var nome=SETORES[setorId].nome+' · '+(turnoId==='noturno'?'Noturno':'Diurno');
   if(!revPessoas.length){$('revBody').innerHTML='<p class="warn">A IA não encontrou nomes nesta imagem.</p><div class="tools"><button class="ghost" onclick="fecharRevisao()">Fechar</button></div>';return}
-  var h='<p>A IA leu <b>'+revPessoas.length+'</b> nome(s). Confira a função, corrija os nomes e remova o que não for deste setor. Depois eu adiciono ao catálogo de <b>'+esc(nome)+'</b>.</p>';
+  var h='<p>A IA leu <b>'+revPessoas.length+'</b> nome(s). Confira função e <b>equipe</b>, corrija os nomes e remova o que não for deste turno. Depois eu adiciono ao elenco de <b>'+esc(nome)+'</b>.</p>';
   h+='<div id="revList"></div><div class="tools"><button class="ghost" onclick="addRevLinha()">+ Adicionar linha</button></div>';
   h+='<button class="btn" onclick="confirmarRevisao()">Adicionar ao '+esc(nome)+'</button>';
   h+='<div class="tools"><button class="ghost" onclick="fecharRevisao()">Cancelar</button></div>';
@@ -805,18 +861,21 @@ function revLinha(p,i){
   sel.onchange=function(){p.funcao=sel.value};
   var inp=document.createElement('input');inp.type='text';inp.className='revnome';inp.value=p.nome;inp.setAttribute('aria-label','nome');
   inp.oninput=function(){p.nome=inp.value};
+  var eqi=document.createElement('input');eqi.type='text';eqi.className='reveq';eqi.value=p.eq||'';eqi.setAttribute('placeholder','eq');eqi.setAttribute('aria-label','equipe');
+  eqi.oninput=function(){p.eq=eqi.value};
   var del=document.createElement('button');del.className='ghost revdel';del.textContent='×';del.title='Remover';del.setAttribute('aria-label','Remover');
   del.onclick=function(){revPessoas.splice(i,1);renderRevisao()};
-  r.appendChild(sel);r.appendChild(inp);r.appendChild(del);return r;
+  r.appendChild(sel);r.appendChild(inp);r.appendChild(eqi);r.appendChild(del);return r;
 }
-function addRevLinha(){revPessoas.push({nome:'',funcao:'tecnico'});renderRevisao()}
+function addRevLinha(){revPessoas.push({nome:'',funcao:'tecnico',eq:''});renderRevisao()}
 function confirmarRevisao(){
   var nt=0,ne=0;
   for(var i=0;i<revPessoas.length;i++){var nm=limpaNome(revPessoas[i].nome);if(!nm)continue;
-    if(revPessoas[i].funcao==='enfermeiro'){addExtra('enf',nm);ne++}else{addExtra('tec',nm);nt++}}
-  var nome=SETORES[setorId].nome;fecharRevisao();
-  try{drawEnf()}catch(e){}try{drawTeam()}catch(e){}
-  alert('Adicionados ao '+nome+': '+nt+' técnico(s) e '+ne+' enfermeiro(s). Já aparecem na seleção de nomes e sincronizam na nuvem.');
+    var fn=revPessoas[i].funcao==='enfermeiro'?'enfermeiro':'tecnico';
+    addPessoa(nm,fn,revPessoas[i].eq);
+    if(fn==='enfermeiro')ne++;else nt++;}
+  var nome=SETORES[setorId].nome;fecharRevisao();saveTeam();
+  alert('Adicionados ao '+nome+' ('+(turnoId==='noturno'?'Noturno':'Diurno')+'): '+nt+' técnico(s) e '+ne+' enfermeiro(s). Já aparecem na equipe, agrupados por equipe, e sincronizam na nuvem.');
 }
 
 /* ---------- login / sincronização ---------- */
@@ -833,6 +892,7 @@ function tentarLogin(){
 }
 function sair(){try{localStorage.removeItem('escala_senha')}catch(e){}senhaApp='';location.reload();}
 function desenhar(){
+  turnoId=store.get('turno_atual','diurno');
   try{carregarSetor(store.get('setor_atual','pavilhao'))}catch(e){falha('o setor',e)}
   try{drawSetores()}catch(e){falha('a lista de setores',e)}
   try{drawEnf()}catch(e){falha('o enfermeiro responsável',e)}
@@ -842,8 +902,10 @@ function desenhar(){
 }
 function sincronizar(){puxarNuvem(function(){desenhar()})}
 function iniciarApp(){
-  try{migrar()}catch(e){falha('a migração de dados',e)}
-  puxarNuvem(function(){desenhar()});
+  puxarNuvem(function(){
+    try{migrar()}catch(e){falha('a migração de dados',e)}
+    desenhar();
+  });
 }
 function init(){
   senhaApp=store.get('escala_senha','');
