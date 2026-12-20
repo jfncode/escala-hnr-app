@@ -281,6 +281,7 @@ table{page-break-inside:auto}tr{page-break-inside:avoid}}
       <p>Cada grau vale pontos: <b>B = 1 · M = 2 · A = 3</b>. Um paciente A dá o mesmo trabalho que 3 pacientes B.</p>
       <p>O app <b>equilibra os pontos</b> entre os técnicos, <b>não o número de leitos</b>. Por isso quem recebe pacientes A/M fica com <b>menos leitos</b>, e quem só tem B fica com <b>um a mais</b> — todos com carga parecida.</p>
       <p class="tip"><b>Exemplo:</b> 2 técnicos, 2 A + 2 M + 6 B (16 pontos → 8 para cada). Um fica com 2 A + 2 B = 8 pts (<b>4 leitos</b>); o outro com 2 M + 4 B = 8 pts (<b>6 leitos</b>). Mesma carga, número de leitos diferente.</p>
+      <p class="tip">🥇 <b>Regra de ouro:</b> nunca dois pacientes <b>A</b> (alta dependência) para o mesmo técnico — nem se estiverem no mesmo quarto. Nesse caso o app <b>divide o quarto</b> (1 A por técnico), mesmo quebrando a preferência de manter o quarto junto. Se houver mais pacientes A do que técnicos, ele avisa.</p>
 
       <h3>Precauções</h3>
       <ul>
@@ -687,6 +688,26 @@ function permutacoes(arr){
   return out;
 }
 
+/* REGRA DE OURO: no máximo 1 paciente A por técnico. Move os A excedentes para o
+   técnico SEM A de menor carga (mesmo que quebre a vizinhança). Retorna true se
+   não deu para cumprir (mais pacientes A do que técnicos). */
+function espalharA(T,P){
+  function contaA(t){var c=0;for(var k=0;k<t.itens.length;k++)if(t.itens[k].g===3)c++;return c}
+  var impossivel=false;
+  for(var i=0;i<T.length;i++){
+    while(contaA(T[i])>1){
+      var alvo=-1,menor=Infinity;
+      for(var j=0;j<T.length;j++){if(j===i||contaA(T[j])>0)continue;if(T[j].carga<menor){menor=T[j].carga;alvo=j}}
+      if(alvo<0){impossivel=true;break}
+      var idx=-1;for(var m=0;m<T[i].itens.length;m++)if(T[i].itens[m].g===3){idx=m;break}
+      var it=T[i].itens.splice(idx,1)[0];
+      T[alvo].itens.push(it);T[i].carga-=P[3];T[alvo].carga+=P[3];
+    }
+    if(impossivel)break;
+  }
+  return impossivel;
+}
+
 /* ---------- distribuição ---------- */
 var ultimo=null;
 function run(){
@@ -750,8 +771,11 @@ function run(){
       for(var kk=0;kk<idxs.length;kk++)assignTec[idxs[kk]]=best[kk];
     }
   }
-  // 3) aplica a atribuição, recalcula a carga e ordena por posição física
+  // 3) aplica a atribuição e recalcula a carga
   for(var zz=0;zz<T.length;zz++){var ti=assignTec[zz];zonas[zz].forEach(function(it){T[ti].itens.push(it)})}
+  T.forEach(function(t){t.carga=0;t.itens.forEach(function(it){t.carga+=P[it.g]})});
+  // REGRA DE OURO: no máximo 1 paciente A (alta dependência) por técnico — sobrepõe o agrupamento
+  var faltouA=espalharA(T,P);
   T.forEach(function(t){t.carga=0;t.itens.forEach(function(it){t.carga+=P[it.g]})});
   T.forEach(function(t){t.itens.sort(function(a,b){return ordemFis(a.id)-ordemFis(b.id)})});
   var repet=0;T.forEach(function(t){repet+=overlapHist(t.nome,t.itens,dataHoje)});
@@ -770,6 +794,7 @@ function run(){
   var vaz=T.filter(function(t){return !t.itens.length}).length;
   if(vaz)h+='<p class="warn">'+vaz+' técnico(s) sem leitos — equipe maior que a demanda de leitos ocupados.</p>';
   if(repet)h+='<p class="warn">'+repet+' leito(s) repetido(s) do último plantão do(s) técnico(s) — inevitável com o setor cheio ou equipe pequena.</p>';
+  if(faltouA)h+='<p class="warn"><b>Regra de ouro:</b> há mais pacientes <b>A</b> (alta dependência) do que técnicos — não foi possível garantir só 1 A por técnico. Reveja a equipe do plantão ou ajuste os A na mão.</p>';
 
   h+='<table><thead><tr><th>Técnico</th><th>Jornada</th><th>Leitos</th><th>Composição</th></tr></thead><tbody>'
    +T.map(function(t){
@@ -784,7 +809,7 @@ function run(){
      return '<tr><td>'+esc(t.nome)+'</td><td>'+t.h+' h</td><td class="leitos">'+lts+'</td><td>'+tags+'</td></tr>'
    }).join('')+'</tbody></table>';
   h+='<p class="hint">A precaução específica aparece escrita ao lado do leito — <b>contato</b>, <b>aerossol</b> ou <b>gotículas</b> (na tela também destacada em cor). Todo leito ocupado segue a precaução-padrão; só as específicas são sinalizadas. É sinalização, não altera a carga.</p>';
-  h+='<p class="hint">Divisão por <b>pontos</b> (B=1 · M=2 · A=3) e pela jornada — quem recebe A/M fica com menos leitos; quem só tem B fica com um a mais. O app evita dar a cada técnico os leitos do <b>último plantão dele</b> (toque em <b>Salvar plantão no histórico</b> para alimentar a memória). Equilibra o plantão, não substitui o dimensionamento formal da unidade.</p>';
+  h+='<p class="hint"><b>Regra de ouro:</b> nunca 2 pacientes A no mesmo técnico (mesmo no mesmo quarto — nesse caso o app divide 1 por técnico). Fora isso: divisão por <b>pontos</b> (B=1 · M=2 · A=3) e pela jornada — quem recebe A/M fica com menos leitos; quem só tem B fica com um a mais. O app também evita dar a cada técnico os leitos do <b>último plantão dele</b> (toque em <b>Salvar plantão no histórico</b>). Equilibra o plantão, não substitui o dimensionamento formal da unidade.</p>';
 
   res.innerHTML=h;$('acts').style.display='flex';ultimo=T;
   var d=$('data').value.split('-').reverse().join('/');
