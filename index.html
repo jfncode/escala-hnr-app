@@ -604,24 +604,27 @@ function limpar(){leitos={};save()}
 
 /* ---------- equipe / elenco (agrupado por equipe) ---------- */
 function eqDe(p){return (p.eq==null||p.eq==='')?'—':String(p.eq)}
+function grupoDe(p){return p.funcao==='enfermeiro'?'enf':eqDe(p)}
+function rotuloGrupo(e){return e==='enf'?'Enfermeiros':(e==='—'?'Técnicos (sem equipe)':'Equipe '+e)}
+function ordGrupo(x){if(x==='enf')return -1;if(x==='—')return 999;var n=+x;return isNaN(n)?500:n}
 function equipesDoElenco(){
   var set={},arr=[];
-  equipe.forEach(function(p){var e=eqDe(p);if(!set[e]){set[e]=1;arr.push(e)}});
-  arr.sort(function(a,b){if(a==='—')return 1;if(b==='—')return -1;var na=+a,nb=+b;if(!isNaN(na)&&!isNaN(nb))return na-nb;return a<b?-1:1});
+  equipe.forEach(function(p){var e=grupoDe(p);if(!set[e]){set[e]=1;arr.push(e)}});
+  arr.sort(function(a,b){return ordGrupo(a)-ordGrupo(b)});
   return arr;
 }
 function drawTeam(){
   var t=$('team');if(!t)return;t.innerHTML='';
   var eqs=equipesDoElenco(),bar=$('diaBar');
-  if(bar){bar.innerHTML='';var temEq=false;eqs.forEach(function(e){if(e!=='—')temEq=true});
+  if(bar){bar.innerHTML='';var temEq=false;eqs.forEach(function(e){if(e!=='—'&&e!=='enf')temEq=true});
     if(temEq){var lb=document.createElement('span');lb.className='diahint';lb.textContent='Dia da equipe:';bar.appendChild(lb);
-      eqs.forEach(function(e){if(e==='—')return;
+      eqs.forEach(function(e){if(e==='—'||e==='enf')return;
         var b=document.createElement('button');b.type='button';b.className='eqbtn'+(diaEq.indexOf(e)>=0?' on':'');
         b.textContent=e;b.title='Marcar/desmarcar a equipe '+e+' como presente hoje';b.onclick=function(){toggleDiaEq(e)};bar.appendChild(b);});}
   }
   eqs.forEach(function(e){
-    var h=document.createElement('div');h.className='eqhead';h.textContent=(e==='—'?'Sem equipe':'Equipe '+e);t.appendChild(h);
-    for(var i=0;i<equipe.length;i++){if(eqDe(equipe[i])===e)t.appendChild(linhaTec(equipe[i],i));}
+    var h=document.createElement('div');h.className='eqhead';h.textContent=rotuloGrupo(e);t.appendChild(h);
+    for(var i=0;i<equipe.length;i++){if(grupoDe(equipe[i])===e)t.appendChild(linhaTec(equipe[i],i));}
   });
   var c=$('cnt');
   if(c){var on=equipe.filter(function(p){return p.on&&p.funcao==='tecnico'}).length;c.textContent=on+' técnico(s) no plantão';}
